@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — NexMeet{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="dashboard-header">
+    <div>
+      <h1 style="font-family:'Space Grotesk',sans-serif;font-size:1.9rem;">
+        Welcome back, <span class="gradient-text">{{ user.display_name }}</span>
+      </h1>
+      <p style="color:var(--text-secondary);font-size:0.95rem;">Start a new video conference or join an active room.</p>
+    </div>
+    <div style="display:flex;gap:0.85rem;flex-wrap:wrap;">
+      <a href="{% url 'meetings:create' %}" class="btn btn-primary">
+        <i class="fa-solid fa-video"></i> Create Meeting
+      </a>
+      <a href="{% url 'meetings:join' %}" class="btn btn-secondary">
+        <i class="fa-solid fa-right-to-bracket"></i> Join Meeting
+      </a>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="glass-card stat-card">
+      <div class="stat-label">Active Hosted Meetings</div>
+      <div class="stat-value gradient-text">{{ active_meetings_count }}</div>
+    </div>
+    <div class="glass-card stat-card">
+      <div class="stat-label">Meetings Attended</div>
+      <div class="stat-value">{{ total_attended }}</div>
+    </div>
+    <div class="glass-card stat-card">
+      <div class="stat-label">Account Status</div>
+      <div class="stat-value" style="font-size:1.3rem;margin-top:0.55rem;color:var(--success);">
+        <i class="fa-solid fa-circle-check"></i> Verified
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="glass-card">
+      <h2 style="font-size:1.15rem;margin-bottom:1.1rem;"><i class="fa-solid fa-tower-broadcast" style="color:var(--accent-cyan);"></i> Your Recent Meetings</h2>
+      {% if hosted_meetings %}
+        <div class="meeting-list">
+          {% for m in hosted_meetings %}
+            <div class="meeting-item">
+              <div>
+                <div style="font-weight:600;">{{ m.title }}</div>
+                <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.2rem;">
+                  <span class="code-pill">{{ m.meeting_id }}</span>
+                  &bull; {{ m.created_at|date:"M d, H:i" }}
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.55rem;">
+                {% if m.is_active %}
+                  <span class="badge badge-active">Active</span>
+                  <a href="{% url 'meetings:room' m.meeting_id %}" class="btn btn-primary btn-sm">Rejoin</a>
+                {% else %}
+                  <span class="badge badge-ended">Ended</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color:var(--text-secondary);font-size:0.92rem;">You haven't created any meetings yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="glass-card">
+      <h2 style="font-size:1.15rem;margin-bottom:1.1rem;"><i class="fa-solid fa-clock-rotate-left" style="color:var(--accent-purple);"></i> Meeting History</h2>
+      {% if history %}
+        <div class="meeting-list">
+          {% for h in history %}
+            <div class="meeting-item">
+              <div>
+                <div style="font-weight:600;">{{ h.meeting.title }}</div>
+                <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.2rem;">
+                  Host: {{ h.meeting.host.username }} &bull; Joined {{ h.joined_at|date:"M d, H:i" }}
+                </div>
+              </div>
+              {% if h.meeting.is_active %}
+                <a href="{% url 'meetings:room' h.meeting.meeting_id %}" class="btn btn-secondary btn-sm">Join</a>
+              {% else %}
+                <span class="badge badge-ended">Ended</span>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color:var(--text-secondary);font-size:0.92rem;">No meeting history recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

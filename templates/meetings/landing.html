@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}NexMeet — Real-Time Video Conferencing & Collaboration{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-badge">
+    <i class="fa-solid fa-bolt"></i>
+    <span>WebRTC + Django Channels Real-Time Platform</span>
+  </div>
+  <h1 class="hero-title">
+    Collaborate in Real Time with <span class="gradient-text">Crystal-Clear Video</span>
+  </h1>
+  <p class="hero-subtitle">
+    Host secure multi-user video meetings, share your screen, exchange files, chat live, and sketch together on a synchronized whiteboard — all from your browser.
+  </p>
+  <div class="hero-actions">
+    {% if user.is_authenticated %}
+      <a href="{% url 'meetings:dashboard' %}" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-rocket"></i> Go to Dashboard
+      </a>
+      <a href="{% url 'meetings:create' %}" class="btn btn-secondary btn-lg">
+        <i class="fa-solid fa-video"></i> Start a Meeting
+      </a>
+    {% else %}
+      <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-rocket"></i> Get Started Free
+      </a>
+      <a href="{% url 'accounts:login' %}" class="btn btn-secondary btn-lg">
+        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+      </a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="container">
+  <h2 class="section-title">Everything Your Team Needs</h2>
+  <p class="section-subtitle">Built for low-latency peer-to-peer media and instant WebSocket collaboration.</p>
+
+  <div class="grid-3">
+    <div class="glass-card feature-card">
+      <div class="feature-icon"><i class="fa-solid fa-video"></i></div>
+      <h3>HD Video & Audio</h3>
+      <p>Multi-user WebRTC mesh calling with camera switching, mic/cam status indicators, and instant reconnection.</p>
+    </div>
+    <div class="glass-card feature-card">
+      <div class="feature-icon"><i class="fa-solid fa-desktop"></i></div>
+      <h3>Screen Sharing</h3>
+      <p>Share your entire screen, application window, or browser tab and automatically restore your layout when done.</p>
+    </div>
+    <div class="glass-card feature-card">
+      <div class="feature-icon"><i class="fa-solid fa-pen-nib"></i></div>
+      <h3>Live Whiteboard</h3>
+      <p>Draw with mouse or touch, add text notes, pick colors and brush sizes, and export your board as a PNG.</p>
+    </div>
+    <div class="glass-card feature-card">
+      <div class="feature-icon"><i class="fa-solid fa-comments"></i></div>
+      <h3>Real-Time Chat</h3>
+      <p>Instant WebSocket messaging with sender names, timestamps, and persistent history per meeting.</p>
+    </div>
+    <div class="glass-card feature-card">
+      <div class="feature-icon"><i class="fa-solid fa-file-shield"></i></div>
+      <h3>Secure File Sharing</h3>
+      <p>Upload and share documents with size and type validation. Only authorized meeting participants can download.</p>
+    </div>
+    <div class="glass-card feature-card">
+      <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <h3>Host Controls</h3>
+      <p>Private meeting rooms, unique invite links, participant management, and meeting history tracking.</p>
+    </div>
+  </div>
+</section>
+
+<section class="container" style="padding-bottom:4rem;">
+  <h2 class="section-title">How It Works</h2>
+  <p class="section-subtitle">Launch a collaborative room in under 15 seconds.</p>
+  <div class="grid-3">
+    <div class="glass-card">
+      <span class="step-num">1</span>
+      <h3>Create an Account</h3>
+      <p style="color:var(--text-secondary);font-size:0.92rem;">Sign up securely with your email and customize your profile avatar.</p>
+    </div>
+    <div class="glass-card">
+      <span class="step-num">2</span>
+      <h3>Start or Join a Room</h3>
+      <p style="color:var(--text-secondary);font-size:0.92rem;">Generate a unique meeting ID and share the invite link with your teammates.</p>
+    </div>
+    <div class="glass-card">
+      <span class="step-num">3</span>
+      <h3>Collaborate Live</h3>
+      <p style="color:var(--text-secondary);font-size:0.92rem;">Stream video, share screens, chat, exchange files, and draw together in real time.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Join Meeting — NexMeet{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="glass-card auth-card">
+    <h1 style="font-family:'Space Grotesk',sans-serif;font-size:1.7rem;margin-bottom:0.35rem;">Join a Meeting</h1>
+    <p style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:1.5rem;">Enter a meeting ID or paste an invitation link.</p>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label" for="{{ form.meeting_code.id_for_label }}">Meeting ID or Invite Link</label>
+        {{ form.meeting_code }}
+        {% for err in form.meeting_code.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">
+        <i class="fa-solid fa-video"></i> Join Meeting
+      </button>
+    </form>
+
+    <p style="text-align:center;margin-top:1.3rem;font-size:0.9rem;color:var(--text-secondary);">
+      Want to host instead? <a href="{% url 'meetings:create' %}" style="color:var(--accent-cyan);font-weight:600;">Create a meeting</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

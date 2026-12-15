@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Create Meeting — NexMeet{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:640px;">
+  <div class="glass-card">
+    <h1 style="font-family:'Space Grotesk',sans-serif;font-size:1.7rem;margin-bottom:0.35rem;">Create a New Meeting</h1>
+    <p style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:1.5rem;">Share the generated meeting ID or invite link with your participants.</p>
+
+    <div class="meeting-item" style="margin-bottom:1.4rem;">
+      <div>
+        <div style="font-size:0.78rem;color:var(--text-secondary);">Generated Meeting ID</div>
+        <div class="code-pill" style="font-size:1rem;margin-top:0.25rem;display:inline-block;" id="previewCode">{{ preview_code }}</div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="copyInviteBtn" data-url="{{ invite_url }}">
+        <i class="fa-solid fa-copy"></i> Copy Invite Link
+      </button>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="meeting_id" value="{{ preview_code }}">
+
+      <div class="form-group">
+        <label class="form-label" for="{{ form.title.id_for_label }}">Meeting Title</label>
+        {{ form.title }}
+        {% for err in form.title.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="{{ form.description.id_for_label }}">Description (optional)</label>
+        {{ form.description }}
+      </div>
+
+      <div class="form-group">
+        <label class="form-checkbox-row">
+          {{ form.is_private }}
+          <span>Private meeting room (requires authentication &amp; invite link)</span>
+        </label>
+      </div>
+
+      <div style="display:flex;gap:0.85rem;margin-top:1.4rem;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">
+          <i class="fa-solid fa-play"></i> Start Meeting
+        </button>
+        <a href="{% url 'meetings:dashboard' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const copyBtn = document.getElementById('copyInviteBtn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(copyBtn.dataset.url);
+      copyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+      setTimeout(() => {
+        copyBtn.innerHTML = '<i class="fa-solid fa-copy"></i> Copy Invite Link';
+      }, 2000);
+    });
+  }
+</script>
+{% endblock %}

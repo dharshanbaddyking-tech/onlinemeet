@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Profile — NexMeet{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:780px;">
+  <div class="glass-card">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.2rem;margin-bottom:1.8rem;padding-bottom:1.3rem;border-bottom:1px solid var(--border-glass);">
+      <div style="display:flex;align-items:center;gap:1.1rem;">
+        <div class="avatar-circle" style="width:76px;height:76px;">
+          {% if user.profile_picture %}
+            <img src="{{ user.profile_picture.url }}" alt="{{ user.username }}">
+          {% else %}
+            {{ user.username|slice:":1"|upper }}
+          {% endif %}
+        </div>
+        <div>
+          <h1 style="font-family:'Space Grotesk',sans-serif;font-size:1.5rem;">{{ user.display_name }}</h1>
+          <p style="color:var(--text-secondary);font-size:0.9rem;">@{{ user.username }} &bull; {{ user.email }}</p>
+          <p style="color:var(--text-muted);font-size:0.8rem;margin-top:0.2rem;">Member since {{ user.created_at|date:"M d, Y" }}</p>
+        </div>
+      </div>
+
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+        </button>
+      </form>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="grid-2" style="gap:1rem;">
+        <div class="form-group">
+          <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+          {{ form.username }}
+          {% for err in form.username.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>
+          {{ form.email }}
+          {% for err in form.email.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="{{ form.first_name.id_for_label }}">First Name</label>
+          {{ form.first_name }}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="{{ form.last_name.id_for_label }}">Last Name</label>
+          {{ form.last_name }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="{{ form.profile_picture.id_for_label }}">Profile Picture</label>
+        {{ form.profile_picture }}
+        {% for err in form.profile_picture.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-floppy-disk"></i> Save Changes
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

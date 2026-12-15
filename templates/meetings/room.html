@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ meeting.title }} — NexMeet{% endblock %}
+{% block body_class %}room-body{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<header class="room-topbar">
+  <div class="room-meta">
+    <a href="{% url 'meetings:dashboard' %}" class="brand" style="font-size:1.05rem;">
+      <span class="brand-icon" style="width:30px;height:30px;font-size:0.85rem;"><i class="fa-solid fa-video"></i></span>
+    </a>
+    <div style="min-width:0;">
+      <div class="room-title">{{ meeting.title }}</div>
+      <div style="font-size:0.74rem;color:var(--text-secondary);">
+        ID: <span class="code-pill" style="padding:0.05rem 0.4rem;">{{ meeting.meeting_id }}</span>
+      </div>
+    </div>
+    <span class="room-timer" id="meetingTimer">00:00</span>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:0.65rem;">
+    <button type="button" class="btn btn-secondary btn-sm" id="copyRoomInvite" data-url="{{ invite_url }}" title="Copy invite link">
+      <i class="fa-solid fa-link"></i> <span>Copy Invite</span>
+    </button>
+    {% if is_host %}
+      <form method="post" action="{% url 'meetings:end' meeting.meeting_id %}" style="display:inline;" onsubmit="return confirm('End this meeting for all participants?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm">
+          <i class="fa-solid fa-power-off"></i> End All
+        </button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+
+<main class="room-main">
+  <section class="stage-area">
+    <div class="whiteboard-container" id="whiteboardPanel">
+      <div class="whiteboard-toolbar">
+        <span style="font-weight:600;font-size:0.85rem;margin-right:0.3rem;"><i class="fa-solid fa-pen-nib"></i> Whiteboard</span>
+        <input type="color" id="wbColor" value="#2563eb" title="Brush color" style="width:32px;height:30px;border:none;background:none;cursor:pointer;">
+        <label style="font-size:0.78rem;color:var(--text-secondary);display:inline-flex;align-items:center;gap:0.35rem;">
+          Size <input type="range" id="wbSize" min="2" max="24" value="4" style="width:80px;">
+        </label>
+        <button type="button" class="btn btn-secondary btn-sm wb-tool active" data-tool="pen" id="wbPenBtn"><i class="fa-solid fa-pen"></i> Pen</button>
+        <button type="button" class="btn btn-secondary btn-sm wb-tool" data-tool="eraser" id="wbEraserBtn"><i class="fa-solid fa-eraser"></i> Eraser</button>
+        <button type="button" class="btn btn-secondary btn-sm wb-tool" data-tool="text" id="wbTextBtn"><i class="fa-solid fa-font"></i> Text</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="wbClearBtn"><i class="fa-solid fa-trash"></i> Clear</button>
+        <button type="button" class="btn btn-primary btn-sm" id="wbSaveBtn"><i class="fa-solid fa-download"></i> Save PNG</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="wbCloseBtn" style="margin-left:auto;"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="wb-canvas-wrap">
+        <canvas id="whiteboardCanvas"></canvas>
+      </div>
+    </div>
+
+    <div class="video-grid" id="videoGrid">
+      <div class="video-tile" id="localTile">
+        <video id="localVideo" autoplay playsinline muted></video>
+        <div class="video-avatar-overlay hidden" id="localAvatarOverlay">
+          <div class="avatar-circle">
+            {% if user.profile_picture %}
+              <img src="{{ user.profile_picture.url }}" alt="{{ user.username }}">
+            {% else %}
+              {{ user.username|slice:":1"|upper }}
+            {% endif %}
+          </div>
+          <span style="font-size:0.9rem;color:var(--text-secondary);">{{ user.display_name }}</span>
+        </div>
+        <div class="tile-footer">
+          <span class="tile-name">{{ user.display_name }} (You){% if is_host %} &bull; Host{% endif %}</span>
+          <div class="tile-indicators">
+            <span class="indicator-pill" id="localMicBadge"><i class="fa-solid fa-microphone"></i></span>
+            <span class="indicator-pill" id="localCamBadge"><i class="fa-solid fa-video"></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="room-sidebar" id="roomSidebar">
+    <div class="sidebar-tabs">
+      <button type="button" class="sidebar-tab active" data-tab="chat"><i class="fa-solid fa-comments"></i> Chat</button>
+      <button type="button" class="sidebar-tab" data-tab="files"><i class="fa-solid fa-folder-open"></i> Files</button>
+      <button type="button" class="sidebar-tab" data-tab="participants"><i class="fa-solid fa-users"></i> <span id="participantCount">1</span></button>
+    </div>
+
+    <!-- Chat Pane -->
+    <div class="sidebar-pane active" id="pane-chat">
+      <div class="chat-messages" id="chatMessages">
+        {% for msg in recent_messages %}
+          <div class="chat-msg {% if msg.sender_id == user.id %}own{% endif %}">
+            <div class="chat-msg-header">
+              <strong>{{ msg.sender.display_name }}</strong>
+              <span>{{ msg.timestamp|date:"H:i" }}</span>
+            </div>
+            <div>{{ msg.message }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <form class="chat-input-bar" id="chatForm">
+        <input type="text" class="form-input" id="chatInput" placeholder="Type a message..." maxlength="2000" autocomplete="off">
+        <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i></button>
+      </form>
+    </div>
+
+    <!-- Files Pane -->
+    <div class="sidebar-pane" id="pane-files">
+      <div style="padding:0.9rem;border-bottom:1px solid var(--border-glass);">
+        <form id="fileUploadForm" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:0.55rem;">
+          <input type="file" id="fileInput" class="form-input" style="padding:0.45rem;font-size:0.82rem;">
+          <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-upload"></i> Share File (Max {{ max_upload_mb }} MB)</button>
+          <div id="fileUploadStatus" style="font-size:0.78rem;color:var(--text-secondary);"></div>
+        </form>
+      </div>
+      <div class="file-list" id="fileList">
+        {% for f in shared_files %}
+          <div class="file-card">
+            <div style="min-width:0;">
+              <div style="font-size:0.86rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ f.original_filename }}</div>
+              <div style="font-size:0.74rem;color:var(--text-secondary);">{{ f.human_size }} &bull; {{ f.uploaded_by.username }}</div>
+            </div>
+            <a href="{% url 'collaboration:download_file' meeting.meeting_id f.id %}" class="btn btn-secondary btn-sm" title="Download">
+              <i class="fa-solid fa-download"></i>
+            </a>
+          </div>
+        {% empty %}
+          <p id="noFilesMsg" style="color:var(--text-muted);font-size:0.85rem;text-align:center;margin-top:1rem;">No files shared yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Participants Pane -->
+    <div class="sidebar-pane" id="pane-participants">
+      <div class="participant-list" id="participantList"></div>
+    </div>
+  </aside>
+</main>
+
+<footer class="room-controls">
+  <button type="button" class="ctrl-btn" id="toggleMicBtn" title="Mute / Unmute Microphone">
+    <i class="fa-solid fa-microphone"></i>
+  </button>
+  <button type="button" class="ctrl-btn" id="toggleCamBtn" title="Turn Camera On / Off">
+    <i class="fa-solid fa-video"></i>
+  </button>
+  <select id="cameraSelect" class="form-select camera-select" title="Switch Camera"></select>
+  <button type="button" class="ctrl-btn" id="shareScreenBtn" title="Share Screen">
+    <i class="fa-solid fa-desktop"></i>
+  </button>
+  <button type="button" class="ctrl-btn" id="toggleWhiteboardBtn" title="Toggle Whiteboard">
+    <i class="fa-solid fa-pen-nib"></i>
+  </button>
+  <button type="button" class="ctrl-btn" id="toggleSidebarBtn" title="Toggle Chat &amp; Collaboration Panel">
+    <i class="fa-solid fa-sidebar-flip"></i><i class="fa-solid fa-comments"></i>
+  </button>
+  <form method="post" action="{% url 'meetings:leave' meeting.meeting_id %}" id="leaveForm" style="display:inline;">
+    {% csrf_token %}
+    <button type="submit" class="ctrl-btn leave" title="Leave Meeting">
+      <i class="fa-solid fa-phone-slash"></i> <span>Leave</span>
+    </button>
+  </form>
+</footer>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.MEETING_CONFIG = {
+    meetingId: "{{ meeting.meeting_id|escapejs }}",
+    userId: {{ user.id }},
+    username: "{{ user.username|escapejs }}",
+    displayName: "{{ user.display_name|escapejs }}",
+    avatarUrl: "{% if user.profile_picture %}{{ user.profile_picture.url|escapejs }}{% endif %}",
+    isHost: {{ is_host|yesno:"true,false" }},
+    iceServers: {{ ice_servers_json|safe }},
+    uploadUrl: "{% url 'collaboration:upload_file' meeting.meeting_id %}",
+    dashboardUrl: "{% url 'meetings:dashboard' %}",
+    csrfToken: "{{ csrf_token }}"
+  };
+</script>
+<script src="{% static 'js/whiteboard.js' %}"></script>
+<script src="{% static 'js/meeting.js' %}"></script>
+{% endblock %}
